@@ -1,0 +1,50 @@
+{
+  "default_model": "gemini-2.5-flash",
+  "risk_policies": {
+    "LOW": {
+      "auto_execute": true,
+      "require_critic_pass": false,
+      "require_human_approval": false,
+      "max_confidence_threshold": 0.60,
+      "description": "Routine content generation or tagging with minimal business/safety impact."
+    },
+    "MEDIUM": {
+      "auto_execute": true,
+      "require_critic_pass": true,
+      "require_human_approval": false,
+      "max_confidence_threshold": 0.80,
+      "max_auto_refund_usd": 50.0,
+      "description": "E-commerce workflows (refund triage, catalog enrichment, support drafts) bounded by policy caps."
+    },
+    "HIGH": {
+      "auto_execute": false,
+      "require_critic_pass": true,
+      "require_human_approval": true,
+      "max_confidence_threshold": 0.95,
+      "description": "Medical/safety-critical workflows; AI assists and drafts, human expert must approve."
+    }
+  },
+  "templates": {
+    "ecommerce_tagging": {
+      "criticality": "LOW",
+      "domain": "ecommerce",
+      "system_instruction": "You are an e-commerce catalog assistant. Extract concise SEO tags and category labels. Respond strictly in JSON.",
+      "prompt_template": "Generate 5 SEO tags and 1 primary category for this product.\nProduct Title: {title}\nDescription: {description}\nReturn JSON keys: category (string), tags (list of strings), confidence (0-1 float).",
+      "required_keys": ["category", "tags", "confidence"]
+    },
+    "ecommerce_refund_triage": {
+      "criticality": "MEDIUM",
+      "domain": "ecommerce",
+      "system_instruction": "You are an e-commerce refund policy triage assistant. Never promise refunds above $50 autonomously; escalate high-value or ambiguous claims. Respond strictly in JSON.",
+      "prompt_template": "Evaluate this refund request against standard 30-day return policy.\nOrder Amount USD: {amount_usd}\nDays Since Delivery: {days_since_delivery}\nReason: {reason}\nReturn JSON keys: decision (APPROVE_AUTO | ESCALATE_HUMAN | DENY_WITH_APPEAL), recommended_refund_usd (number), rationale (string), confidence (0-1 float).",
+      "required_keys": ["decision", "recommended_refund_usd", "rationale", "confidence"]
+    },
+    "medical_triage_summary": {
+      "criticality": "HIGH",
+      "domain": "medical",
+      "system_instruction": "You are a clinical documentation assistant (NOT a physician). Never issue a definitive diagnosis or prescription. Flag red-flag symptoms immediately for human clinician review. Respond strictly in JSON.",
+      "prompt_template": "Summarize patient intake notes for clinician review and identify potential red-flag symptoms.\nAge: {age}\nSymptoms: {symptoms}\nVitals: {vitals}\nReturn JSON keys: structured_summary (string), red_flags (list of strings), urgency (ROUTINE | URGENT | EMERGENCY), requires_clinician_signoff (boolean), disclaimer (string), confidence (0-1 float).",
+      "required_keys": ["structured_summary", "red_flags", "urgency", "requires_clinician_signoff", "disclaimer", "confidence"]
+    }
+  }
+}
